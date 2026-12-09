@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three cores, one road, one memory</title>
+<style>
+:root{--bg:#f4f5f9;--fg:#171b29;--mut:#5f6679;--pan:#fff;--ln:#d8dce8;--fl:#dfe3ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f121b;--fg:#e9ebf3;--mut:#9aa2b6;--pan:#181d2b;--ln:#2a3146;--fl:#1c2336}}
+:root[data-theme="dark"]{--bg:#0f121b;--fg:#e9ebf3;--mut:#9aa2b6;--pan:#181d2b;--ln:#2a3146;--fl:#1c2336}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.12;margin:.2em 0 .3em;letter-spacing:-.02em}
+h2{font-size:18px;margin:26px 0 6px}
+p{max-width:64ch;margin:.4em 0}.mut{color:var(--mut)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 6px}
+button{font:inherit;border:1px solid var(--ln);background:var(--pan);color:var(--fg);padding:8px 14px;border-radius:10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+.stage{height:min(62vw,420px);min-height:300px;overflow:hidden;position:relative;border-radius:18px;background:var(--pan);border:1px solid var(--ln);touch-action:pan-y;cursor:grab}
+.world{position:absolute;left:50%;top:56%;width:0;height:0;transform-style:preserve-3d;transform:scale(var(--s,.8)) rotateX(58deg) rotateZ(var(--rz,-38deg))}
+.floor{position:absolute;left:-380px;top:-210px;width:760px;height:420px;background:var(--fl);border-radius:20px;transform-style:preserve-3d}
+.cb{position:absolute;transform-style:preserve-3d}
+.cb i{position:absolute;background:var(--c)}
+.cb .t{inset:0;transform:translateZ(var(--h))}
+.cb .f{left:0;top:100%;width:100%;height:var(--h);transform-origin:0 0;transform:rotateX(90deg);background:linear-gradient(#0003,#0003),var(--c)}
+.cb .l{left:0;top:0;width:var(--h);height:100%;transform-origin:0 0;transform:rotateY(-90deg);background:linear-gradient(#0006,#0006),var(--c)}
+.lab{position:absolute;left:50%;top:50%;white-space:nowrap;text-align:center;font-weight:600;font-size:calc(13px / var(--s,.8));line-height:1.25;color:var(--fg);pointer-events:none;transform:translateZ(calc(var(--h) + 4px)) rotateZ(calc(var(--rz,-38deg) * -1)) rotateX(-58deg) translate(-50%,-115%)}
+.lab small{font-weight:400;color:var(--mut)}
+.row{display:flex;gap:28px;flex-wrap:wrap;margin:14px 0}.n{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.br{display:grid;grid-template-columns:64px 1fr 48px;gap:8px;align-items:center;margin:7px 0;max-width:560px}
+.br u{display:block;height:14px;background:var(--ln);border-radius:7px;overflow:hidden}.br s{display:block;height:100%;width:0}.br em{font-style:normal;text-align:right}
+#tl{position:relative;height:80px;max-width:760px}
+#tl i{position:absolute;height:22px;border-radius:4px;color:#fff;font:600 12px/22px system-ui;text-align:center;font-style:normal}
+#cu{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--fg);left:0}
+</style></head><body><main>
+<h1>Three cores, one road, one memory</h1>
+<p>A computer chip has several workers called cores. They all need the same shared memory, but only one request can travel at a time. A traffic cop, the arbiter, decides who goes next. Pick a rule and watch what happens.</p>
+<div class="tabs" id="tabs"></div>
+<p id="rd" class="mut"></p>
+<div class="stage" id="sg"><div class="world" id="wd"><div class="floor" id="fl"></div></div></div>
+<p class="mut" style="font-size:13px">Drag the scene sideways to turn it. Click a rule block on the floor, or a button above, to switch rules.</p>
+<p id="cap" role="status" aria-live="polite" style="min-height:3.4em;font-weight:600"></p>
+<div class="tabs"><button id="pb">Pause</button><button id="rs">Restart</button><label>Speed <input id="sp" type="range" min="1" max="8" value="3"></label></div>
+<div class="row"><div><span class="n" id="clk">0</span> cycles passed</div><div><span class="n" id="dn">0</span> of 9 requests done</div><div><span class="n" id="th">0.00</span> bytes per cycle</div></div>
+<h2>How long each core waited, on average</h2><div id="bars"></div>
+<p class="mut">Shorter bars mean less waiting. Watch which core is left behind under each rule.</p>
+<h2>Timeline of the road</h2><div id="tl"></div>
+<p class="mut">Blue is Core 0, orange is Core 1, green is Core 2. Grey is the traffic cop deciding (1 cycle). R is a read, W is a write.</p>
+</main><script>
+const C=["#1f77b4","#ff7f0e","#2ca02c"],$=s=>document.querySelector(s),fl=$("#fl"),sg=$("#sg"),wd=$("#wd");
+const W=[[0,"R",16,0],[0,"W",16,4],[0,"R",8,8],[1,"R",16,0],[1,"W",8,2],[1,"R",16,6],[2,"R",32,0],[2,"W",8,5],[2,"R",16,10]].map(([c,k,s,a])=>({c,k,s,a,cy:Math.ceil(s/4)}));
+const BY=W.reduce((x,p)=>x+p.s,0),mn=(a,k)=>a.reduce((x,y)=>k(y)<k(x)?y:x);
+const R={fcfs:["First come, first served","Whoever asked first goes first.",r=>mn(r,p=>p.a)],
+prio:["Core 0 always first","Core 0 beats Core 1, and Core 1 beats Core 2. Great for Core 0, but Core 2 waits a long time.",r=>mn(r,p=>p.c*100+p.a)],
+rr:["Take turns","Core 0, then 1, then 2, then back to 0, so everyone gets a turn.",(r,s)=>{for(let k=1;k<4;k++){const c=(s.l+k)%3,q=r.filter(p=>p.c==c);if(q.length){s.l=c;return mn(q,p=>p.a)}}}]};
+function sim(f){const s={l:-1};let pend=W.map(p=>({...p})).sort((a,b)=>a.a-b.a),tm=0,o=[];
+while(pend.length){const rd=pend.filter(p=>p.a<=tm);if(!rd.length){tm=Math.min(...pend.map(p=>p.a));continue}
+const p=f(rd,s);pend.splice(pend.indexOf(p),1);p.st=tm+1;p.en=p.st+p.cy;p.w=p.st-p.a;o.push(p);tm=p.en}return o}
+function cube(x,y,w,d,h,c,lab){const e=document.createElement("div");e.className="cb";
+e.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${d}px;--h:${h}px;--c:${c}`;
+e.innerHTML='<i class="t"></i><i class="f"></i><i class="l"></i>'+(lab?`<span class="lab">${lab}</span>`:"");fl.append(e);return e}
+const cores=[0,1,2].map(i=>cube(30,30+i*130,90,80,60,C[i],`Core ${i}<br><small>0 waiting</small>`));
+const arb=cube(300,170,60,60,70,"#8a93a8","Arbiter<br><small>traffic cop</small>");
+const bus=cube(380,180,240,40,6,"#4b5163","<small>Shared road (bus)</small>");
+bus.querySelector(".t").style.background="repeating-linear-gradient(90deg,#fff7 0 14px,transparent 14px 28px) center/100% 3px no-repeat,#4b5163";
+const mem=cube(630,105,100,170,110,"#8e6bbf","Shared memory<br><small id='mc'>0 of 9 done</small>");
+const pk=cube(0,0,26,26,22,"#fff","<b id='pl'></b>");
+const SN={fcfs:"First come",prio:"Core 0 first",rr:"Take turns"};
+const tiles=Object.keys(R).map((k,i)=>{const e=cube(190+i*170,300,140,56,14,"#9aa3b8",SN[k]);e.dataset.k=k;e.style.cursor="pointer";return e});
+$("#bars").innerHTML=[0,1,2].map(i=>`<div class="br"><span>Core ${i}</span><u><s id="b${i}" style="background:${C[i]}"></s></u><em id="v${i}">0</em></div>`).join("");
+$("#tabs").innerHTML=Object.keys(R).map(k=>`<button data-k="${k}">${R[k][0]}</button>`).join("");
+let key,S,T,t=0,run=true,sp=3,last=0,rz=-38;
+function load(k){key=k;S=sim(R[k][2]);T=S[S.length-1].en;t=0;run=true;
+[...$("#tabs").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.k==k));$("#rd").textContent=R[k][1];tiles.forEach(e=>{const on=e.dataset.k==k;e.style.setProperty("--h",on?"34px":"14px");e.style.setProperty("--c",on?"#f5b942":"#9aa3b8")});arb.querySelector("small").textContent=SN[k];
+$("#tl").innerHTML=S.map(p=>`<i style="left:${(p.st-1)/T*100}%;width:${100/T}%;top:${p.c*26}px;background:#9aa3b8"></i><i style="left:${p.st/T*100}%;width:${p.cy/T*100}%;top:${p.c*26}px;background:${C[p.c]}">${p.k}</i>`).join("")+'<b id="cu"></b>';render(0)}
+function render(t){const cur=S.find(p=>t>=p.st-1&&t<p.en),wt=[0,0,0];
+S.forEach(p=>{if(p.a<=t&&t<p.st-1)wt[p.c]++});
+cores.forEach((e,i)=>e.querySelector("small").textContent=wt[i]+" waiting");
+const dn=S.filter(p=>p.en<=t);$("#mc").textContent=dn.length+" of 9 done";$("#dn").textContent=dn.length;
+$("#clk").textContent=Math.floor(t);$("#th").textContent=(dn.reduce((a,p)=>a+p.s,0)/Math.max(t,1)).toFixed(2);
+$("#cu").style.left=t/T*100+"%";
+[0,1,2].forEach(i=>{const a=S.filter(p=>p.c==i&&p.st<=t),v=a.length?a.reduce((x,p)=>x+p.w,0)/a.length:0;
+$("#b"+i).style.width=Math.min(v/30*100,100)+"%";$("#v"+i).textContent=v.toFixed(1)});
+pk.style.display=cur?"":"none";arb.style.setProperty("--c",cur&&t<cur.st?"#f5b942":"#8a93a8");
+let msg=t>=T?`Finished in ${T} cycles. Every rule moves ${(BY/T).toFixed(2)} bytes per cycle, so the speed is the same. What changes is who waited. Try another rule.`:"Waiting for the first request.";
+if(cur){const f=t<cur.st?t-(cur.st-1):(t-cur.st)/cur.cy,y0=70+cur.c*130;let x,y,z;
+if(t<cur.st){x=75+255*f;y=y0+(200-y0)*f;z=Math.sin(Math.PI*f)*40}else{x=345+275*f;y=200;z=6}
+pk.style.left=x-13+"px";pk.style.top=y-13+"px";pk.style.transform=`translateZ(${z}px)`;pk.style.setProperty("--c",C[cur.c]);
+$("#pl").textContent=cur.k=="R"?"READ":"WRITE";
+msg=t<cur.st?`The traffic cop picks Core ${cur.c}. Rule: ${R[key][0].toLowerCase()}.`:`Core ${cur.c} is ${cur.k=="R"?"reading from":"writing to"} memory: ${cur.s} bytes, ${cur.cy} cycles on the road. Everyone else waits.`}
+$("#cap").textContent=msg}
+function tick(n){const d=Math.min((n-last)/1000,.1);last=n;if(run){t=Math.min(t+d*sp,T);if(t>=T)run=false;render(t)}
+$("#pb").textContent=run?"Pause":t>=T?"Replay":"Play";requestAnimationFrame(tick)}
+$("#tabs").onclick=e=>{if(e.target.dataset.k)load(e.target.dataset.k)};
+$("#pb").onclick=()=>{if(t>=T)t=0;run=!run};$("#rs").onclick=()=>{t=0;run=true};$("#sp").oninput=e=>sp=+e.target.value;
+let dx=null,x0=0;sg.onpointerdown=e=>{dx=x0=e.clientX;sg.setPointerCapture(e.pointerId)};
+sg.onpointermove=e=>{if(dx!==null){rz=Math.max(-80,Math.min(-5,rz+(e.clientX-dx)*.4));dx=e.clientX;wd.style.setProperty("--rz",rz+"deg")}};
+sg.onpointerup=e=>{dx=null;if(Math.abs(e.clientX-x0)<5){const b=document.elementFromPoint(e.clientX,e.clientY),c=b&&b.closest(".cb[data-k]");if(c)load(c.dataset.k)}};
+const fit=()=>wd.style.setProperty("--s",Math.min(1.05,sg.clientWidth/900));addEventListener("resize",fit);fit();
+load("fcfs");requestAnimationFrame(tick);
+</script></body></html>
