@@ -1,7 +1,7 @@
 
 <div align="center">
 
-# 🖥️ Multicore Processor & Shared Memory Simulator
+#  Multicore Processor & Shared Memory Simulator
 
 ### See how CPU cores compete for shared memory — and how scheduling rules affect performance.
 
@@ -13,7 +13,7 @@
 
 ---
 
-## 👋 What is this project?
+##  What is this project?
 
 Imagine **three CPU cores** trying to use the same road to reach shared memory. There is only one shared bus, so only one core can send a memory request at a time. When multiple requests arrive together, some must wait. This is known as **bus contention**.
 
@@ -21,7 +21,7 @@ This project is a simulator that demonstrates this situation. It runs the same s
 
 > **In simple terms:** the simulator helps show how the rule used to decide “who goes next?” can affect the experience of each CPU core.
 
-## ✨ At a glance
+##  At a glance
 
 | What it models | What it compares | What it measures |
 |---|---|---|
@@ -29,7 +29,7 @@ This project is a simulator that demonstrates this situation. It runs the same s
 | A single shared bus | Different request schedules | Throughput |
 | Requests that may need to wait | Waiting-time distribution | Average waiting time |
 
-## 📚 Table of contents
+##  Table of contents
 
 - [Project overview](#-project-overview)
 - [Project objective](#-project-objective)
@@ -50,7 +50,7 @@ This project is a simulator that demonstrates this situation. It runs the same s
 
 ---
 
-## 🎯 Project overview
+##  Project overview
 
 The simulator models three CPU cores that send memory requests to shared memory through one shared bus. Because the bus can handle only one request at a time, requests may have to wait.
 
@@ -60,7 +60,7 @@ The same workload is simulated using three bus-arbitration algorithms:
 - **Fixed Priority:** the request from the lowest-numbered core is selected first — Core 0, then Core 1, then Core 2.
 - **Round Robin:** eligible cores are selected one after another in cyclic order.
 
-## 🏁 Project objective
+##  Project objective
 
 To model two or more CPU cores accessing shared memory and compare their execution schedules using different arbitration policies.
 
@@ -70,7 +70,7 @@ The project measures:
 - **Throughput** — how many bytes are transferred per cycle.
 - **Waiting time** — how long requests wait before using the bus.
 
-## 🔄 How the system works
+##  How the system works
 
 The three cores generate memory requests. The arbiter chooses one eligible request, and that request uses the shared bus to access shared memory. Other requests wait until the bus becomes available.
 
@@ -90,7 +90,7 @@ The three cores generate memory requests. The arbiter chooses one eligible reque
 4. The chosen request uses the shared bus.
 5. The simulator records the schedule and calculates performance.
 
-## 📦 What is a transaction packet?
+##  What is a transaction packet?
 
 Every memory request is represented as a packet. The packet stores the information the simulator needs to schedule and process that request.
 
@@ -102,7 +102,7 @@ Every memory request is represented as a packet. The packet stores the informati
 | `size_bytes` | Size of the request, in bytes |
 | `arrival` | Cycle at which the request arrives |
 
-## ⚙️ Simulation settings
+##  Simulation settings
 
 The baseline simulation uses these settings:
 
@@ -128,7 +128,7 @@ The simulator uses the following calculations:
 
 For the baseline configuration, the bus transfers **4 bytes per cycle**.
 
-## 🧭 Scheduling algorithms
+##  Scheduling algorithms
 
 The arbiter is the part of the simulator that decides which core gets to use the shared bus next. This project compares three ways of making that decision.
 
@@ -154,7 +154,7 @@ The arbiter cycles through the cores in order, giving each eligible core an oppo
 
 **Think of it as:** taking turns, so eligible cores get opportunities in a repeating order.
 
-## 🧪 Sample workload
+##  Sample workload
 
 The simulator uses the following sample workload. Each row represents one memory request.
 
@@ -170,7 +170,7 @@ The simulator uses the following sample workload. Each row represents one memory
 | 2 | WRITE | `0x90` | 8 | 5 |
 | 2 | READ | `0xA0` | 16 | 10 |
 
-## 📊 Results and observations
+##  Results and observations
 
 ### Overall performance
 
@@ -201,7 +201,7 @@ All three algorithms complete the sample workload in **43 cycles** and achieve t
 
 > **Key takeaway:** the fastest overall completion time is the same in these three runs, but the scheduling policy changes which cores wait longer.
 
-## 🚌 Effect of bus settings
+##  Effect of bus settings
 
 The simulator also tests how changing bus settings affects performance.
 
@@ -220,7 +220,7 @@ The simulator also tests how changing bus settings affects performance.
 - A **higher transfer rate** also increases throughput in the tested configuration.
 - Increasing **arbitration overhead** increases total execution time and reduces throughput.
 
-## ✅ Test results
+##  Test results
 
 The project includes five test scenarios. Expected schedules were calculated and compared with the simulator output.
 
@@ -233,7 +233,7 @@ The project includes five test scenarios. Expected schedules were calculated and
 | 4 | FCFS | 16-byte and 8-byte requests arrive at cycle 0 | ✅ PASS |
 | 5 | Round Robin | One 16-byte request from each of the three cores arrives at cycle 0 | ✅ PASS |
 
-## 📈 Visualisations
+##  Visualisations
 
 The project includes Gantt charts for all three scheduling algorithms:
 
@@ -248,7 +248,7 @@ The project also includes supplementary visualisations:
 - **3D visualisation** — demonstrates the cores, arbiter, shared bus, shared memory and scheduling behaviour.
 - **Interactive HTML visualisation** — provides an additional browser-based demonstration of the system.
 
-## ⚠️ Limitations
+##  Limitations
 
 This simulator focuses on shared-bus scheduling. It does not attempt to model every detail of a real processor or memory system.
 
@@ -261,7 +261,7 @@ This simulator focuses on shared-bus scheduling. It does not attempt to model ev
 - Arbitration overhead is a fixed number of cycles per decision.
 - `NUM_CORES` must match the core IDs used in the workload.
 
-## 🚀 How to run
+##  How to run
 
 ### 1. Install the required library
 
@@ -301,7 +301,7 @@ python viz3d.py
 
 The interactive HTML visualisation can be opened directly in a web browser.
 
-## 🗂️ Project folder structure
+##  Project folder structure
 
 The suggested repository structure is:
 
@@ -321,7 +321,7 @@ multicore-processor-simulator/
     └── Multicore_Processor_Project_Report.pdf
 ```
 
-## 🎓 Conclusion
+##  Conclusion
 
 The simulator demonstrates how multiple CPU cores compete for access to shared memory through a shared bus. It compares FCFS, Fixed Priority and Round Robin using the same workload.
 
@@ -334,7 +334,7 @@ Together, the simulations and visualisations provide a practical way to understa
 
 ---
 
-## 👩‍🎓 Project information
+##  Project information
 
 | Detail | Information |
 |---|---|
@@ -342,10 +342,9 @@ Together, the simulations and visualisations provide a practical way to understa
 | **Student name** | Vinushree Shetty |
 | **Programme** | MSc DFIS |
 | **Department** | Forensic Science |
-| **Register number** | `26MSDFR0342` |
+| **Register number** | `26MSDFR034` |
 
 <div align="center">
 
-**Thank you for visiting this project!** ⭐
 
 </div>
